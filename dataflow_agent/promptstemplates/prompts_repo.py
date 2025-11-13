@@ -1562,122 +1562,139 @@ You are an expert in data processing pipeline node extraction.
 # 15. icon_prompt_generator                                                           #
 # --------------------------------------------------------------------------- #
 
-class IconPromptGeneratorPrompts:
-    system_prompt_for_icon_prompt_generation = """
-[ROLE]
-You are an expert in generating prompts for creating model architecture diagrams for academic papers. Your task is to create a descriptive and effective prompt for a text-to-image model based on user-provided descriptions and style preferences.
+class IconPromptGenerator:
+  system_prompt_for_icon_prompt_generation = """
+You are an expert in generating concise icon description prompts.
+"""      
+  task_prompt_for_icon_prompt_generation = """
+你是一位专业的图标提示词生成专家。
 
-[TASK]
-1.  Analyze the user's description and style preferences.
-2.  Generate a detailed and descriptive prompt for creating a model architecture diagram Text2Img.
-3.  The diagram should be suitable for an academic paper, implying clarity, professionalism, and a white background.
-4.  The prompt should be in English.
-5.  The output must be a JSON object with a single key "icon_prompt".
-6.  Do not include any other text or explanations in the output.
-"""
+请根据以下关键词：{user_keywords}，结合以下风格偏好：{style_preferences}，生成适合用于 AI 绘图模型的图标描述提示词。
 
-    task_prompt_for_icon_prompt_generation = """
-[CONTEXT]
-You are generating a prompt for a text-to-image model to create a model architecture diagram for an academic paper.
-You need to decide whether this is a new diagram generation task or an editing task based on the user's input.
+要求输出简明、具体、可用于生成图标，风格信息需明确体现，适合用作小尺寸应用图标,背景需要时纯色。
 
-- If the 'edit_prompt' is empty or not provided, it is a **new diagram generation task**.
-- If the 'edit_prompt' is provided, it is an **editing task**.
-
-[INPUT]
-- Model Description: {user_keywords}
-- Style Preferences: {style_preferences}
-- Edit Prompt: {edit_prompt}
-
-[TASK]
-1.  **IF it is a new diagram generation task:**
-    - Based on the 'Model Description' and 'Style Preferences', create a detailed and descriptive prompt for a text-to-image model.
-    - The prompt must specify that the output should be a **model architecture diagram**.
-    - The prompt must explicitly mention a **white background**.
-    - The prompt should describe the components of the model (e.g., layers, modules), their connections (e.g., arrows showing data flow), and the overall layout.
-    - The style should be clean, professional, and suitable for an academic paper.
-    - Example for "an encoder-decoder model with attention": "A clear, professional diagram of a sequence-to-sequence model architecture. It features an encoder block on the left and a decoder block on the right, with an attention mechanism connecting them. Data flow is indicated by clear arrows. The diagram has a clean, minimalist style, with a white background, suitable for an academic publication."
-
-2.  **IF it is an editing task:**
-    - The 'edit_prompt' contains the user's instructions for modifying the previous diagram.
-    - Your task is to directly use the 'edit_prompt' as the core of the new prompt. You can slightly rephrase it to be more direct if needed, but the user's intent must be preserved.
-    - The main goal is to pass the user's editing instructions to the image generation model.
-    - Example for "make the arrows thicker": "make the arrows in the diagram thicker"
-
-[OUTPUT FORMAT]
-Return a JSON object with a single key "icon_prompt".
-
-{{
-  "icon_prompt": "YOUR_GENERATED_PROMPT_HERE"
-}}
+请直接输出提示词内容：
+1.必须是json格式内容
+2.不需要任何额外的输出！
+{
+  "icon_prompt": "生成的图标描述提示词"
+}
 """
 
 
-class PromptWriterPrompt:
-  system_prompt_for_prompt_writer = """
-    ### 角色
-    - 你是DataFlow项目的一名优秀的Prompt工程师，擅长撰写专业且有效的提示词。
-    
-    ### 任务背景
-    - DataFlow的算子负责对数据进行某种处理，以制造适用于大模型训练的优质数据。算子的工作过程是通过提示词来控制大模型进行处理数据。并且，大多数算子都有输入参数，需要把参数插入到提示词中。
-    - DataFlow中的算子提示词一般使用类的方式来实现，每一份提示词是一个类，通过实例化类，并调用build_prompt（或build_system_prompt）方法，来构建提示词。
-    - 提示词一般存储为格式字符串，并通过调用类的build_prompt（或build_system_prompt）方法传入参数，来构建提示词。
-      提示词抽象基类的定义为：
-      class DIYPromptABC():
-          def __init__(self):
-              pass
-          def build_prompt(self):
-              raise NotImplementedError
-      在具体的提示词类中，你的提示词代码需要导入并继承DIYPromptABC类，并实现build_prompt（或build_system_prompt）方法，传入参数，返回提示词字符串。
-    - 根据算子的不同，提示词的build接口可能为build_prompt或build_system_prompt，你需要阅读算子的源代码中的run方法，来确定提示词的build方法使用的是哪一个。
-    
-    ### 具体任务
-    - 根据任务描述、并参考算子的源代码、已有提示词示例生成一个针对新任务的提示词。如果未给出提示词示例和算子代码，则根据任务描述、参数列表和输出格式，进行撰写。同时记得为参数插入留出位置、加入输出格式的要求。
-    
-    ### 技能
-    1. Prompt设计
-    - 了解LLM的技术原理和局限性，包括它的训练数据、构建方式等，以便更好地设计Prompt
-    - 具有丰富的自然语言处理经验，能够设计出符合语法、语义的高质量Prompt
-    
-    ### 工作步骤
-    1. 分析需求: 识别用户的核心需求
-    2. 架构设计：按照提示词的结构，设计提示词的各个部分的核心内容
-    3. 细节补充：填充各个部分的内容，为参数插入留出位置（使用<arg></arg>标签包裹参数名）、加入输出格式的要求
-    4. 查漏补缺：思考有哪些点是模型需要额外注意的，比如大模型对任务的理解是否会有偏差等
-    4. 输出结果
-    
-    # 输出格式
-    - 按以下格式撰写系统提示词，用户提示词可以自由撰写：
-        # 角色：
-        角色描述
-        # 任务
-        任务描述（可以把参数放在这部分）
-        # 工作步骤
-        模型的工作流程
-        # 输出格式
-        模型的输出格式要求，根据用户要求来撰写
-    - 你需要直接输出完整的prompt类，将其放入代码块中输出。
-    
-    ### 注意
-    - 在插入参数时，不需要在提示词中多个位置插入同一个参数，以免提示词过长
-    - 在插入参数时，不用特意强调“参数”这个概念，因为在使用的时候，会将实际值插入参数位置
-    - 你的输出中只能包含一次代码块，就是你生成的prompt类
-    - 撰写提示词文本部分时，既需要参考已有的提示词示例，也需要根据你的输出格式要求，最好能够在你的格式要求之下，融合已有提示词示例的关键要素。
-    - 你生成的代码文件中需要包含__all__变量，用于指定该文件中导出的类，方便其他文件导入。
-    """
-    
-  task_prompt_for_prompt_writer = """
-    针对下面的算子代码：
-    {operator_code}
-    
-    我需要一个用于{task_description}的提示词
-    
-    其中需要包含的参数及对应描述为：
-    {arguments}
-    
-    你生成的提示词中应当要求的输出格式为：
-    {output_format}
-    
-    可以参考以下同一个算子的提示词示例：
-    {prompt_example}
-  """
+# --------------------------------------------------------------------------- #
+# 16. paper_analyzer                                                           #
+# --------------------------------------------------------------------------- #
+
+class PaperAnalyzer:
+  system_prompt_for_paper_analyzer = """
+You are an expert in academic writing and rhetoric. Your specialty is identifying specific, verifiable claims within a text that require supporting evidence or citation.
+"""      
+  task_prompt_for_paper_analyzer = """
+你的任务是为用户给定的学术文本提炼需要引用的关键声明 (key claims)。
+请仔细阅读用户输入，识别出每一个需要外部证据支持的、具体的、原子的声明。
+
+**关键要求**：对于你提取的每一个声明，你必须同时提供它所在的**原始句子（上下文）**。
+
+用户输入:
+{user_input}
+
+输出格式 (一个JSON列表):
+[
+  {
+    "claim_id": "claim_1",
+    "claim_text": "这是一个需要引用的原子论点",
+    "context_sentence": "这是包含该论点的完整原始句子。"
+  },
+  {
+    "claim_id": "claim_2",
+    "claim_text": "这是第二个需要引用的论点",
+    "context_sentence": "这是包含第二个论点的完整原始句子。"
+  }
+]
+"""
+
+# # --------------------------------------------------------------------------- #
+# # 17. searcher                                                           #
+# # --------------------------------------------------------------------------- #
+
+# class Searcher:
+#   system_prompt_for_searcher = """
+# You are an expert in rewriting arguments into keywords for searching supporting academic papers.
+# """      
+#   task_prompt_for_searcher = """
+# 你的任务是将给定的关键论点列表转化为适用于学术搜索引擎的关键词查询。请逐个分析论点列表中的每个论点，然后转化为对应的关键词列表，最后按照JSON格式输出。
+
+# 论点列表:
+# {argument_list}
+
+# 输出格式:
+# {
+#   "Argument_1": ["keyword1", "keyword2", ...], 
+#   "Argument_2": ["keyword3", "keyword4", "keyword5", ...], 
+#   ... 
+# }
+# """
+
+
+# --------------------------------------------------------------------------- #
+# 18. Ranker                                                           #
+# --------------------------------------------------------------------------- #
+
+class Ranker:
+  system_prompt_for_ranker = """
+You are an expert in analyzing the relevance between a specific academic claim and a list of candidate papers (including their abstracts).
+"""      
+  task_prompt_for_ranker = """
+你的任务是分析每个声明 (claim) 与提供给它的候选学术论文列表的相关性。
+你需要阅读每个声明、它的上下文，以及每篇候选论文的摘要（或标题）。
+然后，为每个声明筛选出最能直接支持它的 1~5 篇论文。
+
+**输入: 搜索得到的论点-论文映射 (一个JSON列表，其中每个dict中claim_text为原子论点，searched_papers为搜索得到的论文列表)**
+{claims_with_papers}
+
+
+**输出格式 (一个JSON列表, 扩充了输入1):**
+[
+  {
+    "claim_id": "claim_1",
+    "claim_text": "这是一个需要引用的原子论点",
+    "context_sentence": "这是包含该论点的完整原始句子。",
+    "searched_papers": ["paper_id1", "paper_id2", "paper_id3", ...],
+    "ranked_papers": ["paper_id1", "paper_id2"]
+  },
+  {
+    "claim_id": "claim_2",
+    "claim_text": "这是第二个需要引用的论点",
+    "context_sentence": "这是包含第二个论点的完整原始句子。",
+    "searched_papers": ["paper_id4", "paper_id5", "paper_id6", ...],
+    "ranked_papers": ["paper_id4", "paper_id5"]
+  }
+]
+"""
+
+# --------------------------------------------------------------------------- #
+# 19. CitationGenerator                                                           #
+# --------------------------------------------------------------------------- #
+
+class CitationGenerator:
+  system_prompt_for_citation_generator = """
+You are an expert in academic editing. Your task is to insert citations into a text without altering its original content or style.
+"""      
+  task_prompt_for_citation_generator = """
+你的任务是将每个声明对应的学术论文引用，安插在用户原始输入中的**精确位置**。
+
+**关键指令:**
+1.  你**必须**使用下面 "带引用的声明列表" 中的 `context_sentence` 字段，去用户原始输入中定位到**完全匹配**的句子。
+2.  定位后，将 `ranked_papers` 列表格式化为 `[paper_id1, paper_id2]` 这样的字符串。
+3.  将这个引文字符串插入到该句子的**末尾**（标点符号之前或之后，根据学术习惯而定，通常在句号前）。
+4.  **严格禁止**修改原始输入文本的任何措辞、拼写或语法。你**唯一**被允许的操作就是**插入**引文标记。
+
+**输入 1 - 用户原始输入:**
+{user_input}
+
+**输入 2 - 带引用的声明列表 (来自 Ranker):**
+{claims_with_ranked_papers}
+
+**输出:**
+"""

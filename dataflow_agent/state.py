@@ -225,3 +225,21 @@ class PromptWritingState(MainState):
     prompt_args: Dict[str, Any] = field(default_factory=dict)
     prompt_output_format: Dict[str, Any] = field(default_factory=dict)
     delete_test_files: bool = True
+
+
+# AutoCiter 相关 State 和 Request 定义
+# ==================== Icon 生成 Request ====================
+@dataclass
+class AutoCiterRequest(MainRequest):      
+    content: str = ""
+
+
+@dataclass
+class AutoCiterState(MainState):
+    request: AutoCiterRequest = field(default_factory=AutoCiterRequest)
+
+    original_content: str = field(default_factory=str)
+    argument_list: dict = field(default_factory=dict)
+    claims_with_papers: dict = field(default_factory=dict)
+    claims_with_ranked_papers: dict = field(default_factory=dict)
+    completed_content: str = field(default_factory=str)
